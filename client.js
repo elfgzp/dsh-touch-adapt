@@ -23,10 +23,10 @@ window.__ModuleLoader__.load({
   [data-rm-options] button{min-height:36px!important}
 
   /* ---- dsh-relay: session desk ---- */
-  [data-dsh-session-desk] .rdTop{min-height:40px!important;padding-block:3px!important}
-  [data-dsh-session-desk] .rdTop :is(button,label,.rdTab button.rdTabLabel){min-height:32px!important;touch-action:manipulation}
-  [data-dsh-session-desk] .rdTop :is(.rdClose,.rdTabClose,.rdTabPin,.rdTabSplit){width:32px!important;min-width:32px;height:32px!important;padding:0!important}
-  [data-dsh-session-desk] .rdTop .rdTab button.rdTabLabel{padding-block:4px!important}
+  :is([data-dsh-session-desk],[data-dsh-local-tabs]) .rdTop{min-height:40px!important;padding-block:3px!important}
+  :is([data-dsh-session-desk],[data-dsh-local-tabs]) .rdTop :is(button,label,.rdTab button.rdTabLabel){min-height:32px!important;touch-action:manipulation}
+  :is([data-dsh-session-desk],[data-dsh-local-tabs]) .rdTop :is(.rdClose,.rdTabClose,.rdTabPin,.rdTabSplit){width:32px!important;min-width:32px;height:32px!important;padding:0!important}
+  :is([data-dsh-session-desk],[data-dsh-local-tabs]) .rdTop .rdTab button.rdTabLabel{padding-block:4px!important}
   [data-dsh-session-desk] .rdNativeTop{padding-block:0!important}
   [data-dsh-session-desk] .rdNativeTop button{width:32px!important;min-height:32px!important;height:32px;padding:0!important;font-size:18px;flex:none;touch-action:manipulation}
   [data-dsh-session-desk] .dpManage :is(button,select){min-height:34px!important;font-size:13px!important}
@@ -151,7 +151,7 @@ window.__ModuleLoader__.load({
           start = null; locked = false;
           // dsh-web-mobile already owns the phone-width drawer in the top document.
           if (!coarse.matches || (!framed && phone.matches) || off() || e.touches.length !== 1) return;
-          if (doc.querySelector('[aria-modal="true"]') || document.querySelector('[aria-modal="true"]')) return;
+          if (doc.querySelector(framed ? '[aria-modal="true"]:not([data-shortcut-modal="sidebar"])' : '[aria-modal="true"]') || document.querySelector('[aria-modal="true"]')) return;
           const t = e.touches[0];
           start = { x: t.clientX, y: t.clientY, at: e.timeStamp, target: e.target };
         };
@@ -177,8 +177,9 @@ window.__ModuleLoader__.load({
           else if (action) panel.button.click();
         };
         const cancel = () => { start = null; locked = false };
-        // A framed session runs its own drawer gesture on a sidebar it hides.
-        const quiet = e => { if (framed && locked) e.stopPropagation() };
+        // A framed session's dsh-web-mobile would open the sidebar hidden there and
+        // swallow the next stroke, so it sees no moves until this one is given up.
+        const quiet = e => { if (framed && start && e.pointerType === 'touch') e.stopPropagation() };
         const on = [['touchstart', begin, { capture: true, passive: true }], ['touchmove', move, { capture: true, passive: false }], ['touchend', end, true], ['touchcancel', cancel, true], ['pointermove', quiet, true]];
         for (const a of on) view.addEventListener(...a);
         stops.set(view, { doc, stop() { try { for (const [n, f, o] of on) view.removeEventListener(n, f, o) } catch {} } });
