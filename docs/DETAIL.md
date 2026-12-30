@@ -10,5 +10,6 @@ Applies to touch phones and tablets and changes no other plugin's files. The fol
 - Phones: new-chat chips wrap, the Gongfeng list gives titles their own line, and Knot stacks its panes.
 - The sidebar has Workspaces and Plugins tabs and remembers the last one. Touch only; the folded iPad rail keeps its icons.
 - Question cards: Skip and Submit, hidden by mistake by dsh-sidebar-entries, are visible again; tapping a single choice on the last question submits it without Enter, on desktop too. Multiple choice and typed answers still need Submit.
+- Phone chat header: the relay desk top bar no longer overlaps the conversation; the stylesheet is re-appended last so it wins over dsh-web-mobile.
 
 Disable the plugin to restore the original layout. The rules rely on class names of the adapted plugins and may need an update after a redesign.

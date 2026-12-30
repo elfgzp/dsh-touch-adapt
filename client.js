@@ -85,6 +85,14 @@ ${tabRules('(pointer:coarse) and (min-width:768px)',':not([data-sidebar-collapse
   [data-mobile-nav="sidebar"]>[data-slot="sidebar"]>*{width:100%!important}
   /* Put the desk toolbar beside the floating button, not below an empty band. */
   [data-mobile-nav="center"] [data-global-panel="true"]:has([data-dsh-session-desk]){padding-top:0!important}
+  /* The relay desk keeps its own top bar; the frame's safe-area padding already
+     clears the status bar, so the conversation must not add a second top band. */
+  [data-mobile-nav="frame"] [data-dsh-session-desk] .rdTop,
+  [data-mobile-nav="frame"] [data-dsh-session-desk] .rdPane[data-expanded] .rdNativeTop{
+    position:sticky!important;top:0!important;z-index:2!important;
+    background:var(--rd-base,var(--dsw-alias-bg-layer-1,#171a21))!important
+  }
+  [data-mobile-nav="frame"] [data-dsh-session-desk] .rdBody{min-height:0!important}
   [data-dsh-session-desk] .rdTop{min-height:56px!important;padding-left:58px!important}
   [data-dsh-session-desk] .rdPane[data-expanded] .rdNativeTop{min-height:56px;padding-left:62px!important}
 }
@@ -192,6 +200,8 @@ body:has([data-question-key] [data-dse-lifted]) nav [data-dse-lift]{display:none
     }
     /** Run attach(view, framed) here and in each same-origin relay session frame. */
     function views(attach) {
+      // Both devices may have this plugin: the outer page already handles this frame.
+      try { if (window.parent !== window && window.parent.document.querySelector('style[data-touch-adapt]')) return () => {} } catch {}
       const stops = new Map();
       const add = (view, framed) => {
         const doc = view.document;
@@ -329,7 +339,11 @@ body:has([data-question-key] [data-dse-lifted]) nav [data-dse-lift]{display:none
           style.dataset.touchAdapt = '';
           style.textContent = css;
           document.head.append(style);
-          return () => style.remove();
+          // dsh-web-mobile re-appends its stylesheet on a setTimeout to stay last
+          // in <head>; keep this override after it so the phone header stays clear.
+          const keepLast = () => { if (style.isConnected) document.head.append(style) };
+          const timer = setTimeout(keepLast, 0);
+          return () => { clearTimeout(timer); style.remove() };
         }, 'touch-adapt: stylesheet');
         ctx.effect(() => swipes(ctx), 'touch-adapt: sidebar swipes');
         ctx.effect(tabs, 'touch-adapt: sidebar tabs');

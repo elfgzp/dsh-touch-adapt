@@ -37,3 +37,9 @@ test('tapping a single choice submits only on the last question',async()=>{
   assert.equal(await run('1 / 1',{detail:0}),0);assert.equal(await run('1 / 1',{off:true}),0)
   assert.equal(await run('1 / 1',{checked:'false'}),0);assert.equal(await run('1 / 1',{other:true}),0);stop()
 })
+test('a relay frame leaves gestures and answers to an outer page with this plugin',()=>{
+  let added=0;window.addEventListener=()=>{added++};window.removeEventListener=()=>{}
+  window.parent={document:{querySelector:()=>({})}};mod.tapAnswers()();assert.equal(added,0)
+  window.parent={document:{querySelector:()=>null}};mod.tapAnswers()();assert.equal(added,1)
+  delete window.parent
+})
