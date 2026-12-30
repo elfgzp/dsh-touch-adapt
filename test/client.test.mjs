@@ -23,3 +23,12 @@ test('the stylesheet is removed on dispose',()=>{
   globalThis.document={createElement:()=>({dataset:{},remove(){removed++}}),head:{append(){added++}}}
   mod.apply({effect:(f,n)=>{if(/stylesheet/.test(n))dispose=f()}});assert.equal(added,1);dispose();assert.equal(removed,1)
 })
+test('the plugin-list toggle reads as a menu trigger only during its click',async()=>{
+  let on,off;const attrs=new Map(),row={hasAttribute:n=>attrs.has(n),setAttribute:(n,v)=>attrs.set(n,v),removeAttribute:n=>attrs.delete(n)}
+  window.addEventListener=(n,f,c)=>{assert.equal(n+c,'clicktrue');on=f};window.removeEventListener=(n,f)=>{off=f}
+  const stop=mod.keepDrawer()
+  on({target:{closest:()=>null}});assert.equal(attrs.size,0)
+  on({target:{closest:()=>row}});assert.equal(attrs.get('aria-haspopup'),'menu')
+  await new Promise(r=>setTimeout(r,5));assert.equal(attrs.size,0)
+  stop();assert.equal(off,on)
+})

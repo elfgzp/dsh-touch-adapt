@@ -8,5 +8,6 @@ Applies to touch phones and tablets and changes no other plugin's files. The fol
 - Settings: tighter rows, navigation and theme buttons on iPad and phones.
 - Sidebar top: touch screens hide the logo and New session; use the + beside a device or workspace.
 - Phones: new-chat chips wrap, the Gongfeng list gives titles their own line, and Knot stacks its panes.
+- Phones and portrait iPad: folding the plugin list keeps the drawer open.
 
 Disable the plugin to restore the original layout. The rules rely on class names of the adapted plugins and may need an update after a redesign.

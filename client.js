@@ -218,9 +218,25 @@ window.__ModuleLoader__.load({
       document.addEventListener('load', loaded, true);
       return () => { document.removeEventListener('load', loaded, true); for (const s of stops.values()) s.stop(); stops.clear() };
     }
+    /**
+     * The plugin-list toggle is a cloned panel row, so dsh-web-mobile takes a tap
+     * on it for navigation and shuts the drawer. It leaves menu triggers alone:
+     * mark the toggle as one, only while this click is dispatched.
+     */
+    function keepDrawer() {
+      const mark = e => {
+        const row = e.target?.closest?.('button[data-dse-ui="toggle"]');
+        if (!row || row.hasAttribute('aria-haspopup')) return;
+        row.setAttribute('aria-haspopup', 'menu');
+        setTimeout(() => row.removeAttribute('aria-haspopup'), 0);
+      };
+      window.addEventListener('click', mark, true); // window runs before its document listener
+      return () => window.removeEventListener('click', mark, true);
+    }
     return {
       css,
       decide,
+      keepDrawer,
       inject: ['layout'],
       apply(ctx) {
         ctx.effect(() => {
@@ -231,6 +247,7 @@ window.__ModuleLoader__.load({
           return () => style.remove();
         }, 'touch-adapt: stylesheet');
         ctx.effect(() => swipes(ctx), 'touch-adapt: sidebar swipes');
+        ctx.effect(keepDrawer, 'touch-adapt: plugin list toggle');
       },
     };
   },
