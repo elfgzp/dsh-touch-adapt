@@ -1,7 +1,7 @@
 {
   "name": "@local/dsh-touch-adapt",
-  "version": "0.1.4",
-  "description": "iPad and touch layout fixes for installed DSH plugin pages",
+  "version": "0.1.5",
+  "description": "Phone and iPad touch layout fixes for installed DSH plugin pages",
   "private": true,
   "type": "module",
   "license": "MIT",

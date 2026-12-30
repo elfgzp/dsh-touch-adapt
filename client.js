@@ -1,12 +1,12 @@
 window.__ModuleLoader__.load({
   id: '@local/dsh-touch-adapt',
   factory() {
-    // Mostly touch tablets; settings also cover phones, the folded-rail fix covers every pointer.
+    // Touch phones and tablets; only the folded-rail fix covers every pointer.
     // Relay renders its own <style> in the body, hence the !important marks.
     const css = `
-@media (pointer:coarse) and (min-width:700px){
+@media (pointer:coarse){
   /* ---- dsh-relay: device list ----
-     Relay forces 44px on every coarse-pointer control; that crowds an iPad mini. */
+     Relay forces 44px on every coarse-pointer control; that crowds phones and an iPad mini. */
   [data-relay-index]{font-size:13px!important}
   [data-relay-index] :is(button,button.rmRow,.rmOpen,label.rmCheck),[data-relay-index] .rmHeading button{min-height:32px!important;font-size:13px!important}
   [data-relay-index] .rmModes button{min-height:28px!important;height:28px;padding:2px 4px!important;font-size:12px!important}
@@ -56,17 +56,44 @@ window.__ModuleLoader__.load({
   :is(.gf-root,.gf-float,.dp-root,.dp-modal,.htc,.co-root,.knot-root,[data-slot="main"][data-plugin="dsh-flowboard"]) :is(input:not([type=checkbox],[type=radio]),textarea){font-size:16px!important}
   :is(.co-root,.htc) input:not([type=checkbox]){padding-block:3px!important}
 }
-/* Landscape iPad: keep the device list in view below an expanded plugin list. */
-@media (pointer:coarse) and (min-width:1024px) and (max-height:900px){
+/* Phones and landscape iPad: keep the device list in view below an expanded plugin list. */
+@media (pointer:coarse) and (min-width:1024px) and (max-height:900px),(pointer:coarse) and (width < 768px) and (max-height:900px){
   body:has([data-relay-index]) nav.dse-rail{max-height:min(var(--dse-plugin-cap,30%),148px)!important;overscroll-behavior:auto!important}
 }
-/* Portrait iPad mini: dsh-web-mobile opens an 80vw drawer around a 280px list. */
-@media (pointer:coarse) and (min-width:700px) and (width < 768px){
+/* Phones and portrait iPad mini: dsh-web-mobile opens an 80vw drawer around a 280px list. */
+@media (pointer:coarse) and (width < 768px){
   [data-mobile-nav="sidebar"]>[data-slot="sidebar"]>*{width:100%!important}
   /* Put the desk toolbar beside the floating button, not below an empty band. */
   [data-mobile-nav="center"] [data-global-panel="true"]:has([data-dsh-session-desk]){padding-top:0!important}
   [data-dsh-session-desk] .rdTop{min-height:56px!important;padding-left:58px!important}
   [data-dsh-session-desk] .rdPane[data-expanded] .rdNativeTop{min-height:56px;padding-left:62px!important}
+}
+/* New chat on phones: wrap the chips instead of squeezing the machine name to "V.". */
+@media (pointer:coarse) and (width < 768px){
+  [class*="_heroWorkspaceRow"]{flex-wrap:wrap!important;row-gap:4px!important}
+  [data-dsh-relay-location]{flex:none!important;max-width:100%!important}
+  [data-dsh-relay-location]>button{min-height:28px!important;height:28px!important}
+  [data-dsh-relay-location] svg{flex:none}
+}
+/* Phones: these two pages kept a desktop column layout. */
+@media (pointer:coarse) and (width < 600px){
+  /* MR list: title on its own line, state, author and time below it. */
+  .gf-table,.gf-table tbody{display:block}
+  .gf-table thead tr{display:flex}
+  .gf-table thead th{flex:1 1 auto;width:auto!important}
+  .gf-table thead th:first-child{display:none}
+  .gf-table tbody tr.gf-row{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;padding:8px 12px;border-bottom:1px solid var(--dsw-alias-border-l1)}
+  .gf-table tbody tr.gf-row>td{width:auto!important;padding:2px 0;border:0;background:none!important}
+  .gf-table tbody tr.gf-row[data-open='true']{background:var(--dsw-alias-bg-layer-2)}
+  .gf-table tbody tr.gf-row>td:first-child{flex:1 0 100%;min-width:0;max-width:100%}
+  .gf-table tbody tr:not(.gf-row),.gf-table tbody tr:not(.gf-row)>td{display:block;width:auto!important}
+  .gf-table .gf-title-text{white-space:normal;overflow-wrap:anywhere}
+  /* Knot: session list above the chat instead of beside it. */
+  .knot-root .knot-main{flex-direction:column}
+  .knot-root .knot-side{flex:0 0 auto;width:100%;height:42%;border-right:0;border-bottom:1px solid var(--dsw-alias-border-l1)}
+  .knot-root .knot-sideSection:not(.grow){flex:none}
+  .knot-root .knot-sideHead{flex:none}
+  .knot-root .knot-chat{min-height:0}
 }
 /* Folded sidebar, any pointer: the plugin toggle kept its text and showed a clipped "插". */
 [data-sidebar-collapsed] button[data-dse-ui="toggle"]{justify-content:center!important;padding-inline:0!important;gap:0!important}

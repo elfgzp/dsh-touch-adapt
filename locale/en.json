@@ -1,1 +1,1 @@
-{ "meta": { "title": "iPad touch layout", "description": "Adjusts button sizes, spacing and sidebar layout of installed plugin pages on iPad. Mouse-driven windows and phones are unaffected.", "detail": "docs/DETAIL.md" } }
+{ "meta": { "title": "Phone and iPad touch layout", "description": "Adjusts button sizes, spacing and sidebar layout of installed plugin pages on phones and iPad. Mouse-driven layouts are unchanged.", "detail": "docs/DETAIL.md" } }
