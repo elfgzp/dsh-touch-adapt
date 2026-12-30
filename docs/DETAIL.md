@@ -1,6 +1,6 @@
 # Phone and iPad touch layout
 
-Applies to touch phones and tablets and changes no other plugin's files. The folded-rail fix applies everywhere.
+Applies to touch phones and tablets and changes no other plugin's files. The folded-rail and question-card fixes apply everywhere.
 
 - Relay: device names kept to one line where they fit, list and session controls tightened from 44px to 28-34px, a portrait toolbar beside the floating button, and a resume card that leaves the pane buttons reachable.
 - Other plugin pages: controls about 32px high and 16px text inputs, which prevents iPadOS focus zoom.
@@ -8,6 +8,7 @@ Applies to touch phones and tablets and changes no other plugin's files. The fol
 - Settings: tighter rows, navigation and theme buttons on iPad and phones.
 - Sidebar top: touch screens hide the logo and New session; use the + beside a device or workspace.
 - Phones: new-chat chips wrap, the Gongfeng list gives titles their own line, and Knot stacks its panes.
-- Phones and portrait iPad: folding the plugin list keeps the drawer open.
+- The sidebar has Workspaces and Plugins tabs and remembers the last one. Touch only; the folded iPad rail keeps its icons.
+- Question cards: Skip and Submit, hidden by mistake by dsh-sidebar-entries, are visible again; tapping a single choice on the last question submits it without Enter, on desktop too. Multiple choice and typed answers still need Submit.
 
 Disable the plugin to restore the original layout. The rules rely on class names of the adapted plugins and may need an update after a redesign.

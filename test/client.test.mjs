@@ -4,11 +4,11 @@ import {readFileSync} from 'node:fs'
 let mod
 globalThis.window={__ModuleLoader__:{load:d=>{mod=d.factory()}}}
 new Function(readFileSync(new URL('../client.js',import.meta.url),'utf8'))()
-test('rules are touch-only, except the folded-rail fix',()=>{
+test('rules are touch-only, except the folded rail and question buttons',()=>{
   const css=mod.css.replace(/\/\*[\s\S]*?\*\//g,'');let depth=0,head='',tops=[]
   for(const c of css){if(c==='{'){if(!depth)tops.push(head.trim());depth++;head=''}else if(c==='}'){depth--;head=''}else head+=c;assert.ok(depth>=0)}
   assert.equal(depth,0);assert.ok(tops.length)
-  for(const t of tops)assert.match(t,/^(@media \(pointer:coarse\)|\[data-sidebar-collapsed\] button\[data-dse-ui="toggle"\])/)
+  for(const t of tops)assert.match(t,/^(@media \(pointer:coarse\)|\[data-sidebar-collapsed\] button\[data-dse-ui="toggle"\]|\[data-question-key\] footer|body:has\(\[data-question-key\])/)
 })
 test('swipes choose the sidebar or the right panel',()=>{
   const d=(dx,o={})=>mod.decide({dx,dy:10,ms:300,collapsed:false,right:'shut',edge:false,...o})
@@ -23,12 +23,17 @@ test('the stylesheet is removed on dispose',()=>{
   globalThis.document={createElement:()=>({dataset:{},remove(){removed++}}),head:{append(){added++}}}
   mod.apply({effect:(f,n)=>{if(/stylesheet/.test(n))dispose=f()}});assert.equal(added,1);dispose();assert.equal(removed,1)
 })
-test('the plugin-list toggle reads as a menu trigger only during its click',async()=>{
-  let on,off;const attrs=new Map(),row={hasAttribute:n=>attrs.has(n),setAttribute:(n,v)=>attrs.set(n,v),removeAttribute:n=>attrs.delete(n)}
-  window.addEventListener=(n,f,c)=>{assert.equal(n+c,'clicktrue');on=f};window.removeEventListener=(n,f)=>{off=f}
-  const stop=mod.keepDrawer()
-  on({target:{closest:()=>null}});assert.equal(attrs.size,0)
-  on({target:{closest:()=>row}});assert.equal(attrs.get('aria-haspopup'),'menu')
-  await new Promise(r=>setTimeout(r,5));assert.equal(attrs.size,0)
-  stop();assert.equal(off,on)
+test('tapping a single choice submits only on the last question',async()=>{
+  let on;window.addEventListener=(n,f)=>{if(n==='click')on=f};window.removeEventListener=()=>{}
+  globalThis.window.document=globalThis.document={querySelectorAll:()=>[],addEventListener(){},removeEventListener(){}}
+  const run=async(progress,o={})=>{
+    let sent=0;const submit={disabled:!!o.off,click(){sent++}}
+    const card={querySelector:q=>/progress/.test(q)?{textContent:progress}:submit}
+    const option={disabled:false,isConnected:true,getAttribute:()=>o.checked??'true',closest:()=>card}
+    on({detail:o.detail??1,target:{closest:()=>o.other?null:option}});await new Promise(r=>setTimeout(r,5));return sent
+  }
+  const stop=mod.tapAnswers()
+  assert.equal(await run('1 / 1'),1);assert.equal(await run('2 / 2'),1);assert.equal(await run('1 / 2'),0)
+  assert.equal(await run('1 / 1',{detail:0}),0);assert.equal(await run('1 / 1',{off:true}),0)
+  assert.equal(await run('1 / 1',{checked:'false'}),0);assert.equal(await run('1 / 1',{other:true}),0);stop()
 })

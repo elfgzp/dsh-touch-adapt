@@ -1,8 +1,20 @@
 window.__ModuleLoader__.load({
   id: '@local/dsh-touch-adapt',
   factory() {
-    // Touch phones and tablets; only the folded-rail fix covers every pointer.
+    // Touch phones and tablets; the folded-rail fix, question buttons and tapAnswers cover every pointer.
     // Relay renders its own <style> in the body, hence the !important marks.
+    // Below 768px the sidebar is a drawer: it keeps its tab while it slides shut.
+    const tabRules = (media, open) => {
+      const side = tab => `html[data-touch-tab="${tab}"] ${open}[class*="_sidebarCol"]`;
+      return `@media ${media}{
+  ${side('workspaces')} nav[class*="_panelList"]{display:none!important}
+  ${side('plugins')} [class*="_regionArea"]{display:none!important}
+  ${side('plugins')} nav[class*="_panelList"]{max-height:none!important}
+  ${side('plugins')} button[data-dse-ui="toggle"]{display:none!important}
+  /* dsh-sidebar-entries may still hold its list folded. */
+  ${side('plugins')} nav [data-dse-hidden]:not([class*="_moreAnchor"]){display:flex!important}
+}`;
+    };
     const css = `
 @media (pointer:coarse){
   /* ---- dsh-relay: device list ----
@@ -56,10 +68,18 @@ window.__ModuleLoader__.load({
   :is(.gf-root,.gf-float,.dp-root,.dp-modal,.htc,.co-root,.knot-root,[data-slot="main"][data-plugin="dsh-flowboard"]) :is(input:not([type=checkbox],[type=radio]),textarea){font-size:16px!important}
   :is(.co-root,.htc) input:not([type=checkbox]){padding-block:3px!important}
 }
-/* Phones and landscape iPad: keep the device list in view below an expanded plugin list. */
-@media (pointer:coarse) and (min-width:1024px) and (max-height:900px),(pointer:coarse) and (width < 768px) and (max-height:900px){
-  body:has([data-relay-index]) nav.dse-rail{max-height:min(var(--dse-plugin-cap,30%),148px)!important;overscroll-behavior:auto!important}
+/* Sidebar tabs: plugins or workspaces, one at a time. The folded icon rail keeps both. */
+@media (pointer:coarse){
+  [data-touch-tabs]{order:-1;flex:1 1 auto;min-width:0;display:flex;gap:2px;margin-right:6px;padding:2px;border-radius:9px;background:var(--dsw-alias-bg-layer-2,rgba(128,128,128,.16))}
+  [data-touch-tabs] button{flex:1 1 0;min-width:0;height:30px;padding:0 6px;border:0;border-radius:7px;background:none;color:var(--dsw-alias-label-secondary,inherit);font:inherit;font-size:13px;line-height:30px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;touch-action:manipulation}
+  [data-touch-tabs] button[aria-selected="true"]{background:var(--dsw-alias-bg-base,Canvas);color:var(--dsw-alias-label-primary,inherit);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.18)}
+  [data-touch-tabs] button:focus-visible{outline:2px solid var(--dsw-alias-brand-primary,Highlight);outline-offset:-2px}
 }
+@media (pointer:coarse) and (min-width:768px){
+  [data-sidebar-collapsed] [data-touch-tabs]{display:none}
+}
+${tabRules('(pointer:coarse) and (width < 768px)','')}
+${tabRules('(pointer:coarse) and (min-width:768px)',':not([data-sidebar-collapsed])>')}
 /* Phones and portrait iPad mini: dsh-web-mobile opens an 80vw drawer around a 280px list. */
 @media (pointer:coarse) and (width < 768px){
   [data-mobile-nav="sidebar"]>[data-slot="sidebar"]>*{width:100%!important}
@@ -106,6 +126,11 @@ window.__ModuleLoader__.load({
   body [data-sidebar-collapsed] nav.dse-rail{max-height:calc(100dvh - 264px)!important;overflow-y:auto!important;scrollbar-width:none}
   [data-sidebar-collapsed] [class*="_railRow"]>button{width:36px!important;height:32px!important;justify-content:center;flex:none}
 }
+/* Question cards, any pointer: dsh-sidebar-entries looks for the sidebar foot by the
+   class fragment "footerActions", so it also hid Skip and Submit here and listed
+   copies of them in the plugin rail. Show the buttons, drop the copies. */
+[data-question-key] footer [class*="_footerActions"]>button[data-dse-lifted]{display:inline-flex!important}
+body:has([data-question-key] [data-dse-lifted]) nav [data-dse-lift]{display:none!important}
 /* Compact sidebar top, phones included: no logo or New session, only the toggle row. */
 @media (pointer:coarse){
   body [class*="_sidebarCol"] :is(button[class*="_brand"],[class*="_newSessionRow"]){display:none!important}
@@ -165,14 +190,27 @@ window.__ModuleLoader__.load({
       }
       return false;
     }
-    function swipes(ctx) {
-      const coarse = matchMedia('(pointer:coarse)'), phone = matchMedia('(width < 768px)');
-      const off = () => { try { return localStorage.getItem('dsh-web-mobile:gestures') === 'off' } catch { return false } };
+    /** Run attach(view, framed) here and in each same-origin relay session frame. */
+    function views(attach) {
       const stops = new Map();
-      function attach(view, framed) {
+      const add = (view, framed) => {
         const doc = view.document;
         if (stops.get(view)?.doc === doc) return;
         stops.get(view)?.stop();
+        stops.set(view, { doc, stop: attach(view, framed) });
+      };
+      const child = el => { if (el?.matches?.('iframe[data-native-view]')) try { if (el.contentWindow?.document) add(el.contentWindow, true) } catch {} };
+      const loaded = e => child(e.target);
+      add(window, false);
+      document.querySelectorAll('iframe[data-native-view]').forEach(child);
+      document.addEventListener('load', loaded, true);
+      return () => { document.removeEventListener('load', loaded, true); for (const s of stops.values()) s.stop(); stops.clear() };
+    }
+    function swipes(ctx) {
+      const coarse = matchMedia('(pointer:coarse)'), phone = matchMedia('(width < 768px)');
+      const off = () => { try { return localStorage.getItem('dsh-web-mobile:gestures') === 'off' } catch { return false } };
+      return views((view, framed) => {
+        const doc = view.document;
         let start = null, locked = false;
         const begin = e => {
           start = null; locked = false;
@@ -209,34 +247,81 @@ window.__ModuleLoader__.load({
         const quiet = e => { if (framed && start && e.pointerType === 'touch') e.stopPropagation() };
         const on = [['touchstart', begin, { capture: true, passive: true }], ['touchmove', move, { capture: true, passive: false }], ['touchend', end, true], ['touchcancel', cancel, true], ['pointermove', quiet, true]];
         for (const a of on) view.addEventListener(...a);
-        stops.set(view, { doc, stop() { try { for (const [n, f, o] of on) view.removeEventListener(n, f, o) } catch {} } });
+        return () => { try { for (const [n, f, o] of on) view.removeEventListener(n, f, o) } catch {} };
+      });
+    }
+    const TAB_KEY = 'touch-adapt.sidebar-tab.v1';
+    /** Plugins / Workspaces switch in the sidebar's top row, touch pointers only. */
+    function tabs() {
+      const root = document.documentElement, coarse = matchMedia('(pointer:coarse)');
+      let tab = 'workspaces';
+      try { if (localStorage.getItem(TAB_KEY) === 'plugins') tab = 'plugins' } catch {}
+      const bar = document.createElement('div');
+      bar.dataset.touchTabs = '';
+      bar.setAttribute('role', 'tablist');
+      const buttons = ['workspaces', 'plugins'].map(name => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.dataset.tab = name;
+        b.setAttribute('role', 'tab');
+        b.addEventListener('click', () => {
+          tab = name;
+          try { localStorage.setItem(TAB_KEY, name) } catch {}
+          paint();
+        });
+        bar.append(b);
+        return b;
+      });
+      function paint() {
+        const zh = /^zh/i.test(root.lang);
+        for (const b of buttons) {
+          b.textContent = b.dataset.tab === 'plugins' ? (zh ? '插件' : 'Plugins') : (zh ? '工作区' : 'Workspaces');
+          b.setAttribute('aria-selected', String(b.dataset.tab === tab));
+        }
+        // Without a mounted bar neither list may be hidden.
+        if (bar.isConnected) root.dataset.touchTab = tab; else delete root.dataset.touchTab;
       }
-      const child = el => { if (el?.matches?.('iframe[data-native-view]')) try { if (el.contentWindow?.document) attach(el.contentWindow, true) } catch {} };
-      const loaded = e => child(e.target);
-      attach(window, false);
-      document.querySelectorAll('iframe[data-native-view]').forEach(child);
-      document.addEventListener('load', loaded, true);
-      return () => { document.removeEventListener('load', loaded, true); for (const s of stops.values()) s.stop(); stops.clear() };
+      function ensure() {
+        if (coarse.matches === bar.isConnected) return;
+        if (coarse.matches) document.querySelector('[data-slot="sidebar"] [class*="_logoRow"]')?.append(bar);
+        else bar.remove();
+        if (bar.isConnected || root.dataset.touchTab) paint();
+      }
+      const dom = new MutationObserver(ensure), lang = new MutationObserver(paint);
+      dom.observe(document.body, { childList: true, subtree: true });
+      lang.observe(root, { attributes: true, attributeFilter: ['lang'] });
+      coarse.addEventListener('change', ensure);
+      ensure();
+      return () => { dom.disconnect(); lang.disconnect(); coarse.removeEventListener('change', ensure); bar.remove(); delete root.dataset.touchTab };
     }
     /**
-     * The plugin-list toggle is a cloned panel row, so dsh-web-mobile takes a tap
-     * on it for navigation and shuts the drawer. It leaves menu triggers alone:
-     * mark the toggle as one, only while this click is dispatched.
+     * The recommended option starts selected, so tapping it changes nothing
+     * visible and still needs Enter or Submit. Tapping a single choice on the last question
+     * now submits, as the host already moves on after earlier ones.
      */
-    function keepDrawer() {
-      const mark = e => {
-        const row = e.target?.closest?.('button[data-dse-ui="toggle"]');
-        if (!row || row.hasAttribute('aria-haspopup')) return;
-        row.setAttribute('aria-haspopup', 'menu');
-        setTimeout(() => row.removeAttribute('aria-haspopup'), 0);
-      };
-      window.addEventListener('click', mark, true); // window runs before its document listener
-      return () => window.removeEventListener('click', mark, true);
+    function tapAnswers() {
+      return views(view => {
+        const click = e => {
+          if (!e.detail) return; // keyboard selection keeps its own Enter
+          const option = e.target?.closest?.('[data-option-row] button[role="radio"]');
+          const card = option?.closest('[data-question-key]');
+          // Read the page now: the host moves to the next question during this click.
+          const page = card?.querySelector('footer [class*="_progress"]')?.textContent.match(/(\d+)\s*\/\s*(\d+)/);
+          if (!page || page[1] !== page[2] || option.disabled) return;
+          setTimeout(() => {
+            if (!option.isConnected || option.getAttribute('aria-checked') !== 'true') return;
+            const submit = card.querySelector('footer [class*="_footerActions"]>button:last-of-type');
+            if (submit && !submit.disabled) submit.click();
+          }, 0);
+        };
+        view.addEventListener('click', click, true);
+        return () => { try { view.removeEventListener('click', click, true) } catch {} };
+      });
     }
     return {
       css,
       decide,
-      keepDrawer,
+      tapAnswers,
       inject: ['layout'],
       apply(ctx) {
         ctx.effect(() => {
@@ -247,7 +332,8 @@ window.__ModuleLoader__.load({
           return () => style.remove();
         }, 'touch-adapt: stylesheet');
         ctx.effect(() => swipes(ctx), 'touch-adapt: sidebar swipes');
-        ctx.effect(keepDrawer, 'touch-adapt: plugin list toggle');
+        ctx.effect(tabs, 'touch-adapt: sidebar tabs');
+        ctx.effect(tapAnswers, 'touch-adapt: tap to answer');
       },
     };
   },

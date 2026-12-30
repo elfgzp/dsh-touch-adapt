@@ -1,1 +1,1 @@
-{ "meta": { "title": "手机与 iPad 触屏适配", "description": "调整串门、工蜂、蓝盾、HTalk、Knot、流程看板和一人公司页面在手机和 iPad 上的按钮大小、间距与侧栏布局。鼠标操作的窗口布局不变。", "detail": "docs/DETAIL.zh.md" } }
+{"meta": {"title": "手机与 iPad 触屏适配", "description": "调整串门、工蜂、蓝盾、HTalk、Knot、流程看板和一人公司页面在手机和 iPad 上的按钮大小、间距与侧栏布局。鼠标操作的窗口布局不变。点单选项直接提交在桌面端也生效。", "detail": "docs/DETAIL.zh.md"}}
