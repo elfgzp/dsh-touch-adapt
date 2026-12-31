@@ -13,6 +13,8 @@ Applies to touch phones and tablets and changes no other plugin's files. The fol
 - Phones: new-chat chips wrap, the Gongfeng list gives titles their own line, and Knot stacks its panes.
 - The sidebar has Workspaces and Plugins tabs and remembers the last one. Touch only; the folded iPad rail keeps its icons.
 - Question cards: long details scroll in a capped box, so the options stay in view; Skip and Submit, hidden by mistake by dsh-sidebar-entries, are visible again; tapping a single choice on the last question submits it without Enter, on desktop too. Multiple choice and typed answers still need Submit.
+- On wider touch screens the title, mode, views and tools share a row. Narrow panes use two rows with the More button next to the views. This applies to standalone and embedded conversations.
+- Local and remote session tab bars omit the Device management shortcut on all devices. Open Settings → Session Hopper → Device management instead.
 - Phone chat header: the relay desk top bar no longer overlaps the conversation; the stylesheet is re-appended last so it wins over dsh-web-mobile.
 
 Disable the plugin to restore the original layout. The rules rely on class names of the adapted plugins and may need an update after a redesign.

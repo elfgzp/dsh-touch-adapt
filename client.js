@@ -25,7 +25,57 @@ window.__ModuleLoader__.load({
     // Its cover used a generated class that changed in DSH 0.4. Use the host's
     // stable leading seat, not a bare header (question cards have headers too).
     const conversationHeader = '[data-mobile-nav="frame"] [data-phase="active"] header:has(> [data-conversation-header-leading])';
+    // Keep the measured tab strip as wide as the header. DSH computes how
+    // many views to render from this width, even when their labels are short.
+    const header = '[data-phase="active"] header:has(> [data-conversation-header-leading]):has([data-conversation-tabs])';
+    const tabStrip = header + ' [class*="_tabs"]:has(> [data-conversation-tabs])';
     const conversationChrome = `
+@media (pointer:coarse){
+  ${header}{
+    container:touch-header / inline-size;
+    grid-template-columns:auto minmax(0,1fr) auto auto auto auto!important;grid-template-rows:auto!important;
+    min-height:0!important;padding:0 8px!important;align-items:center;
+  }
+  ${header} [class*="_titleRow"]{grid-column:2/-1;min-height:40px!important;min-width:0}
+  [data-mobile-nav="frame"] ${header}:has([data-mobile-nav="files"]) [class*="_titleRow"]{padding-right:40px!important}
+  [data-mobile-nav="frame"] ${header} [class*="_titleCluster"]{margin:0!important;padding:0!important;mask-image:none!important}
+  ${header} [data-conversation-header-corner]{margin-right:0!important}
+  [data-mobile-nav="frame"] ${header}:has([data-mobile-nav="files"]) [data-conversation-header-corner]{display:none!important}
+  ${tabStrip}{margin:0!important;padding:0!important;align-items:center!important;gap:4px!important;flex-wrap:nowrap!important}
+  ${tabStrip}>[data-conversation-tabs]{
+    flex:0 1 auto;flex-wrap:nowrap!important;align-items:center!important;gap:0!important;height:auto!important;
+    margin:0!important;padding:0!important;width:auto!important;min-width:0;
+    overflow-x:auto;scrollbar-width:none;touch-action:pan-x;
+  }
+  ${tabStrip}>[data-conversation-tabs]>button[role="tab"]{
+    --dsh-tab-hit-inline:8px;flex:none;margin:0!important;padding:0 8px!important;
+    height:34px!important;min-height:34px!important;white-space:nowrap;
+  }
+  ${tabStrip} [role="tab"]::after{bottom:0}
+  ${tabStrip} [class*="_viewsMoreAnchor"] button{width:34px!important;height:34px!important;margin:0!important}
+  @supports (grid-template-columns:subgrid){
+    @container touch-header (min-width:680px){
+      ${header} [class*="_titleRow"]{display:contents!important}
+      ${header} [class*="_titleCluster"]{
+        grid-area:1/2;min-width:0!important;min-height:40px!important;
+        margin:0!important;padding:0!important;mask-image:none!important;
+      }
+      [data-mobile-nav="frame"] ${header}:has([data-mobile-nav="toggle"]) [class*="_titleCluster"]{padding-left:32px!important}
+      ${header} [class*="_titleCluster"] [class*="_crumbs"]{flex:0 1 auto!important}
+      ${header} [class*="_titleCluster"] [class*="_headerActions"]{margin-left:0!important}
+      ${header} [class*="_headerUtilities"]{grid-area:1/5;margin-left:6px!important;gap:4px!important}
+      ${header} [data-conversation-header-corner]{grid-area:1/6;margin-left:4px!important}
+      ${tabStrip}{
+        display:grid!important;grid-column:1/-1;grid-row:1;grid-template-columns:subgrid;
+        pointer-events:none;column-gap:0!important;
+      }
+      ${tabStrip}>[data-conversation-tabs]>button[role="tab"]{--dsh-tab-hit-inline:clamp(8px,1.4cqi,14px);padding-inline:var(--dsh-tab-hit-inline)!important}
+      ${tabStrip}>[data-conversation-tabs]{grid-column:3;max-width:44cqi;pointer-events:auto}
+      ${tabStrip}>[class*="_viewsMoreAnchor"]{grid-column:4;pointer-events:auto}
+      [data-mobile-nav="frame"] ${header}:has([data-mobile-nav="files"]) [class*="_viewsMoreAnchor"]{margin-right:40px}
+    }
+  }
+}
 @media (pointer:coarse) and (max-width:1023px){
   ${conversationHeader}{
     position:relative!important;z-index:30!important;
@@ -168,7 +218,9 @@ ${tabRules('(pointer:coarse) and (min-width:768px)',':not([data-sidebar-collapse
   body [data-sidebar-collapsed] nav.dse-rail{max-height:calc(100dvh - 264px)!important;overflow-y:auto!important;scrollbar-width:none}
   [data-sidebar-collapsed] [class*="_railRow"]>button{width:36px!important;height:32px!important;justify-content:center;flex:none}
 }
-${grip}${conversationChrome}/* Relay's "connect an agent" row, any pointer: hidden in the sidebar, offered in device management. */
+${grip}${conversationChrome}/* Settings > Session Hopper already opens Device management. */
+body :is([data-dsh-session-desk],[data-dsh-session-tree]) .rdTop>button[data-desk-settings]{display:none!important}
+/* Relay's "connect an agent" row, any pointer: hidden in the sidebar, offered in device management. */
 body .haLine:has(>[data-agent-settings]){display:none!important}
 body [data-touch-agents]{margin:22px 0}
 /* That dialog painted white text on the dark theme's white fill. */

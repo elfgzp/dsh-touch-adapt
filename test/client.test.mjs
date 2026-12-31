@@ -8,7 +8,7 @@ test('rules are touch-only, except the folded rail, question buttons and agent e
   const css=mod.css.replace(/\/\*[\s\S]*?\*\//g,'');let depth=0,head='',tops=[]
   for(const c of css){if(c==='{'){if(!depth)tops.push(head.trim());depth++;head=''}else if(c==='}'){depth--;head=''}else head+=c;assert.ok(depth>=0)}
   assert.equal(depth,0);assert.ok(tops.length)
-  for(const t of tops)assert.match(t,/^(@media \(pointer:coarse\)|\[data-sidebar-collapsed\] button\[data-dse-ui="toggle"\]|\[data-question-key\] |body:has\(\[data-question-key\]|body \.ha(Line|Dialog)|body \[data-touch-agents\])/)
+  for(const t of tops)assert.match(t,/^(@media \(pointer:coarse\)|\[data-sidebar-collapsed\] button\[data-dse-ui="toggle"\]|\[data-question-key\] |body:has\(\[data-question-key\]|body :is\(\[data-dsh-session-desk\],\[data-dsh-session-tree\]\) \.rdTop>button\[data-desk-settings\]$|body \.ha(Line|Dialog)|body \[data-touch-agents\])/)
 })
 test('touch positions compact the nested row and keep a tappable menu on expansion',()=>{
   const rules=mod.css.split('}').filter(rule=>rule.includes('[data-relay-index="roles"]')).join('}')
@@ -25,6 +25,19 @@ test('all touch disclosures show just the centered arrow regardless of task coun
   assert.match(control,/padding:0(?:;|$)/)
   assert.match(control,/gap:0(?:;|$)/)
   assert.doesNotMatch(mod.css,/\.rmRoleToggle[^{}]*aria-label\$=/)
+})
+test('touch conversation tabs reserve room for the menu and measure the whole header',()=>{
+  const rules=mod.css.slice(mod.css.indexOf('container:touch-header'))
+  assert.match(rules,/\[data-conversation-tabs\][^{]*\{[^}]*flex-wrap:nowrap/)
+  assert.match(rules,/@container touch-header \(min-width:\d+px\)/)
+  assert.match(rules,/grid-column:1\/-1[^}]*grid-template-columns:subgrid/)
+  assert.match(rules,/\[role="tab"\][^{]*\{[^}]*margin:0/)
+  assert.doesNotMatch(rules,/wSkVaW|kiGsTW/)
+})
+test('only the duplicate device button on the relay tab strip is suppressed',()=>{
+  const rules=mod.css.split('}').filter(rule=>rule.includes('[data-desk-settings]'))
+  assert.equal(rules.length,1)
+  assert.match(rules[0],/:is\(\[data-dsh-session-desk\],\[data-dsh-session-tree\]\) \.rdTop>button\[data-desk-settings\]\{display:none!important/)
 })
 test('swipes choose the sidebar or the right panel',()=>{
   const d=(dx,o={})=>mod.decide({dx,dy:10,ms:300,collapsed:false,right:'shut',edge:false,...o})
@@ -55,6 +68,7 @@ test('mobile conversation chrome is installed in a same-origin native session wi
     onLoad({target:frame});onLoad({target:frame})
     assert.equal(styles.size,1,'each frame document gets one stylesheet')
     const [{textContent}]=styles
+    assert.ok(textContent.includes('@container touch-header'))
     assert.match(textContent,/\[data-conversation-header-leading\]/,'the inner document gets the stable header selector')
     assert.match(mod.css,/\[data-conversation-header-leading\]/,'standalone conversations get the same rule')
   } finally { dispose?.();delete globalThis.matchMedia }
