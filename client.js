@@ -54,6 +54,21 @@ window.__ModuleLoader__.load({
   [data-relay-index] .haLine button{min-height:32px!important}
   [data-rm-options] button{min-height:36px!important}
 
+  /* Positions: the touch row wraps two buttons. Its own padding used to add
+     8px on top of the 44px device button. Allow two lines in narrow drawers. */
+  [data-relay-index="roles"] div.rmRow{padding-block:0!important}
+  [data-relay-index="roles"] .rmRow .rmOpen{min-height:36px!important;padding-block:2px!important}
+  [data-relay-index="roles"] .rmOpen .rmTitle{white-space:normal;word-break:keep-all;overflow-wrap:anywhere;line-height:16px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+  [data-relay-index="roles"] .rmRow button.rmDevice{flex-basis:32px!important;height:36px!important}
+  [data-relay-index="roles"] .rmRow button.rmDevice svg{width:16px;height:16px}
+  [data-relay-index="roles"] .rmRoleLine>button.rmRoleToggle{min-width:36px!important;height:36px!important;gap:4px;padding:0 10px 0 3px;justify-content:flex-end}
+  /* Relay renders an unwrapped ellipsis for an unavailable source. Keep its
+     accessible label and chevron, known counts and replica buttons intact. */
+  [data-relay-index="roles"] [data-rm-position]>.rmRoleLine>button.rmRoleToggle:is([aria-label$="任务源未连接"],[aria-label$="Task source unavailable"]){font-size:0!important}
+  /* Keep the action anchor measurable for Shift+F10 and context menus.
+     Child sessions have no disclosure of their own, so never hide theirs. */
+  [data-relay-index="roles"] [data-rm-position]>.rmRoleLine:has(>.rmRoleToggle[aria-expanded="false"])>.rmEntry:not(:has(:focus-visible,[data-rm-action="menu"][aria-expanded="true"]))>.rmInline{position:absolute;right:32px;visibility:hidden}
+
   /* ---- dsh-relay: session desk ---- */
   :is([data-dsh-session-desk],[data-dsh-local-tabs]) .rdTop{min-height:40px!important;padding-block:3px!important}
   :is([data-dsh-session-desk],[data-dsh-local-tabs]) .rdTop :is(button,label,.rdTab button.rdTabLabel){min-height:32px!important;touch-action:manipulation}

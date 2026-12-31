@@ -10,6 +10,17 @@ test('rules are touch-only, except the folded rail, question buttons and agent e
   assert.equal(depth,0);assert.ok(tops.length)
   for(const t of tops)assert.match(t,/^(@media \(pointer:coarse\)|\[data-sidebar-collapsed\] button\[data-dse-ui="toggle"\]|\[data-question-key\] |body:has\(\[data-question-key\]|body \.ha(Line|Dialog)|body \[data-touch-agents\])/)
 })
+test('touch positions compact the nested row and keep a tappable menu on expansion',()=>{
+  const rules=mod.css.split('}').filter(rule=>rule.includes('[data-relay-index="roles"]')).join('}')
+  assert.match(rules,/div\.rmRow\{[^}]*padding-block:0!important/)
+  assert.match(rules,/button\.rmDevice\{[^}]*flex-basis:32px!important/)
+  assert.match(rules,/button\.rmRoleToggle\{[^}]*height:36px!important/)
+  assert.match(rules,/aria-expanded="false"[^{}]*\.rmInline\{[^}]*visibility:hidden/)
+  for(const hint of ['任务源未连接','Task source unavailable']){
+    assert.ok(rules.includes('aria-label$="'+hint+'"'))
+  }
+  assert.match(rules,/\.rmRoleToggle:is\(\[aria-label[^{}]*\{[^}]*font-size:0!important/)
+})
 test('swipes choose the sidebar or the right panel',()=>{
   const d=(dx,o={})=>mod.decide({dx,dy:10,ms:300,collapsed:false,right:'shut',edge:false,...o})
   assert.equal(d(-120),'left-close');assert.equal(d(-120,{edge:true}),'right-open')
