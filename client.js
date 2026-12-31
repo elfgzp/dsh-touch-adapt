@@ -149,6 +149,8 @@ body .haDialog :is(.haControls button[aria-pressed=true],[data-agent-close]){bac
    class fragment "footerActions", so it also hid Skip and Submit here and listed
    copies of them in the plugin rail. Show the buttons, drop the copies. */
 [data-question-key] footer [class*="_footerActions"]>button[data-dse-lifted]{display:inline-flex!important}
+/* An approval lists its whole message first, which pushed Allow and Reject far below the card. */
+[data-question-key] [class$="_detail"]{max-height:min(22vh,180px);overflow:auto;overscroll-behavior:auto}
 body:has([data-question-key] [data-dse-lifted]) nav [data-dse-lift]{display:none!important}
 /* Compact sidebar top, phones included: no logo or New session, only the toggle row. */
 @media (pointer:coarse){

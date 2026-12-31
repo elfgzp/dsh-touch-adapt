@@ -8,7 +8,7 @@ test('rules are touch-only, except the folded rail, question buttons and agent e
   const css=mod.css.replace(/\/\*[\s\S]*?\*\//g,'');let depth=0,head='',tops=[]
   for(const c of css){if(c==='{'){if(!depth)tops.push(head.trim());depth++;head=''}else if(c==='}'){depth--;head=''}else head+=c;assert.ok(depth>=0)}
   assert.equal(depth,0);assert.ok(tops.length)
-  for(const t of tops)assert.match(t,/^(@media \(pointer:coarse\)|\[data-sidebar-collapsed\] button\[data-dse-ui="toggle"\]|\[data-question-key\] footer|body:has\(\[data-question-key\]|body \.ha(Line|Dialog)|body \[data-touch-agents\])/)
+  for(const t of tops)assert.match(t,/^(@media \(pointer:coarse\)|\[data-sidebar-collapsed\] button\[data-dse-ui="toggle"\]|\[data-question-key\] |body:has\(\[data-question-key\]|body \.ha(Line|Dialog)|body \[data-touch-agents\])/)
 })
 test('swipes choose the sidebar or the right panel',()=>{
   const d=(dx,o={})=>mod.decide({dx,dy:10,ms:300,collapsed:false,right:'shut',edge:false,...o})
