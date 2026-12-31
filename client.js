@@ -1,7 +1,7 @@
 window.__ModuleLoader__.load({
   id: '@local/dsh-touch-adapt',
   factory() {
-    // Touch phones and tablets; the folded-rail fix, question buttons and tapAnswers cover every pointer.
+    // Touch phones and tablets; the folded-rail fix, question buttons, tapAnswers and the agent entry cover every pointer.
     // Relay renders its own <style> in the body, hence the !important marks.
     // Below 768px the sidebar is a drawer: it keeps its tab while it slides shut.
     const tabRules = (media, open) => {
@@ -51,7 +51,7 @@ window.__ModuleLoader__.load({
   [data-dsh-session-desk] .dpManage [data-pair-input]{min-height:34px!important;font-size:16px}
   [data-dsh-session-desk] .dpMember label{min-height:34px!important}
   [data-dsh-session-desk] .dpMember input[type=checkbox]{width:18px!important;height:18px!important;flex:none}
-  [data-dsh-session-desk] .dpManage :is(.dpJoin>div>button,.dpMember>button,.dpLeave){border:1px solid var(--rd-line)}
+  [data-dsh-session-desk] .dpManage :is(.dpJoin>div>button,.dpMember>button,.dpLeave,[data-touch-agents]>button){border:1px solid var(--rd-line)}
 
   /* The resume card must not cover the pane's expand and close buttons. */
   body:has([data-dsh-session-desk]) [data-plugin="@deepseek-ai/dsh-session-auto-resume"]>[class*="_panel"]{top:calc(var(--dsh-frame-chrome-top,0px) + 180px);max-height:calc(100% - var(--dsh-frame-chrome-top,0px) - 196px)}
@@ -140,7 +140,12 @@ ${tabRules('(pointer:coarse) and (min-width:768px)',':not([data-sidebar-collapse
   body [data-sidebar-collapsed] nav.dse-rail{max-height:calc(100dvh - 264px)!important;overflow-y:auto!important;scrollbar-width:none}
   [data-sidebar-collapsed] [class*="_railRow"]>button{width:36px!important;height:32px!important;justify-content:center;flex:none}
 }
-${grip}/* Question cards, any pointer: dsh-sidebar-entries looks for the sidebar foot by the
+${grip}/* Relay's "connect an agent" row, any pointer: hidden in the sidebar, offered in device management. */
+body .haLine:has(>[data-agent-settings]){display:none!important}
+body [data-touch-agents]{margin:22px 0}
+/* That dialog painted white text on the dark theme's white fill. */
+body .haDialog :is(.haControls button[aria-pressed=true],[data-agent-close]){background:var(--dsw-alias-button-primary-fill)!important;color:var(--dsw-alias-label-primary-foreground)!important}
+/* Question cards, any pointer: dsh-sidebar-entries looks for the sidebar foot by the
    class fragment "footerActions", so it also hid Skip and Submit here and listed
    copies of them in the plugin rail. Show the buttons, drop the copies. */
 [data-question-key] footer [class*="_footerActions"]>button[data-dse-lifted]{display:inline-flex!important}
@@ -342,6 +347,57 @@ body:has([data-question-key] [data-dse-lifted]) nav [data-dse-lift]{display:none
         return () => { try { view.removeEventListener('click', click, true) } catch {} };
       });
     }
+    const wait = ms => new Promise(done => setTimeout(done, ms));
+    /**
+     * Open relay's agent dialog through its own sidebar button, which exists only
+     * while the list is grouped by machine and this computer's group is unfolded.
+     */
+    async function openAgents(ctx, self) {
+      let unfolded = false, opened = false;
+      for (let i = 0; i < 25; i++) {
+        const button = document.querySelector('[data-agent-settings]');
+        if (button) { button.click(); return true }
+        const fold = [...document.querySelectorAll('[data-relay-index] .rmFold[aria-expanded="false"]')].find(el => el.dataset.deskDevice === self);
+        if (fold && !unfolded) { unfolded = true; fold.click() }
+        else if (!opened && !document.querySelector('[data-relay-index]') && frame()?.hasAttribute('data-sidebar-collapsed')) { opened = true; ctx.layout.toggleSidebar() }
+        await wait(100);
+      }
+      return false;
+    }
+    /** Put the agent entry in each device management page. */
+    function agentEntry(ctx) {
+      const pages = document.getElementsByClassName('dpManage'), added = new Set();
+      function add(page) {
+        const zh = /^zh/i.test(document.documentElement.lang), box = document.createElement('div');
+        box.dataset.touchAgents = '';
+        const title = document.createElement('h3'), button = document.createElement('button'), note = document.createElement('p');
+        title.textContent = zh ? '本机智能体' : 'Agents on this computer';
+        button.type = 'button';
+        button.textContent = zh ? '接入智能体' : 'Connect an agent';
+        note.setAttribute('role', 'status');
+        note.hidden = true;
+        button.addEventListener('click', async () => {
+          button.disabled = true; note.hidden = true;
+          const ok = await openAgents(ctx, page.querySelector('p>b')?.textContent.trim());
+          button.disabled = false;
+          if (ok) return;
+          note.textContent = zh ? '没能打开。请在侧栏的「视图选项」里选「按机器」，再点一次。' : 'Could not open it. Choose the by-machine view in the sidebar view options, then try again.';
+          note.hidden = false;
+        });
+        box.append(title, button, note);
+        const join = page.querySelector('.dpJoin');
+        if (join) join.after(box); else page.append(box);
+        added.add(box);
+      }
+      function ensure() {
+        for (const box of added) if (!box.isConnected) added.delete(box);
+        for (const page of pages) if (!page.querySelector('[data-touch-agents]')) add(page);
+      }
+      const dom = new MutationObserver(ensure);
+      dom.observe(document.body, { childList: true, subtree: true });
+      ensure();
+      return () => { dom.disconnect(); for (const box of added) box.remove() };
+    }
     return {
       css,
       decide,
@@ -363,6 +419,7 @@ body:has([data-question-key] [data-dse-lifted]) nav [data-dse-lift]{display:none
         ctx.effect(() => swipes(ctx), 'touch-adapt: sidebar swipes');
         ctx.effect(tabs, 'touch-adapt: sidebar tabs');
         ctx.effect(tapAnswers, 'touch-adapt: tap to answer');
+        ctx.effect(() => agentEntry(ctx), 'touch-adapt: agent entry');
       },
     };
   },
