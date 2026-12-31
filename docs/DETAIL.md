@@ -5,6 +5,7 @@ Applies to touch phones and tablets and changes no other plugin's files. The fol
 - Relay: device names kept to one line where they fit, list and session controls tightened from 44px to 28-34px, a portrait toolbar beside the floating button, and a resume card that leaves the pane buttons reachable.
 - Other plugin pages: controls about 32px high and 16px text inputs, which prevents iPadOS focus zoom.
 - Sidebar: swipe right to open and left to close in landscape, wide portrait and relay sessions; with it folded, or from the right edge, a left swipe opens the right panel and a right swipe closes it; the folded rail shows icons only.
+- Right-panel browser: a web page keeps every touch on it, so a 24px strip sits to its left. Swipe right from the strip to close the panel, and left in the chat to reopen it.
 - Settings: tighter rows, navigation and theme buttons on iPad and phones.
 - Sidebar top: touch screens hide the logo and New session; use the + beside a device or workspace.
 - Phones: new-chat chips wrap, the Gongfeng list gives titles their own line, and Knot stacks its panes.

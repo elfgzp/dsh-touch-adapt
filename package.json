@@ -1,6 +1,6 @@
 {
   "name": "@local/dsh-touch-adapt",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "description": "Phone and iPad touch layout fixes for installed DSH plugin pages",
   "private": true,
   "type": "module",

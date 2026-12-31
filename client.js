@@ -15,6 +15,12 @@ window.__ModuleLoader__.load({
   ${side('plugins')} nav [data-dse-hidden]:not([class*="_moreAnchor"]){display:flex!important}
 }`;
     };
+    const grip = `/* A web page in the right panel is another site's frame and keeps every touch on it.
+   Leave a strip beside it in our own document to swipe the panel shut. */
+@media (pointer:coarse){
+  [data-sidebar-right-panel] :has(>iframe[data-sidebar-browser-frame]){box-sizing:border-box;padding-left:24px;touch-action:pan-y;background:linear-gradient(var(--dsw-alias-label-tertiary,#888),var(--dsw-alias-label-tertiary,#888)) 10px 50%/4px 44px no-repeat}
+}
+`;
     const css = `
 @media (pointer:coarse){
   /* ---- dsh-relay: device list ----
@@ -134,7 +140,7 @@ ${tabRules('(pointer:coarse) and (min-width:768px)',':not([data-sidebar-collapse
   body [data-sidebar-collapsed] nav.dse-rail{max-height:calc(100dvh - 264px)!important;overflow-y:auto!important;scrollbar-width:none}
   [data-sidebar-collapsed] [class*="_railRow"]>button{width:36px!important;height:32px!important;justify-content:center;flex:none}
 }
-/* Question cards, any pointer: dsh-sidebar-entries looks for the sidebar foot by the
+${grip}/* Question cards, any pointer: dsh-sidebar-entries looks for the sidebar foot by the
    class fragment "footerActions", so it also hid Skip and Submit here and listed
    copies of them in the plugin rail. Show the buttons, drop the copies. */
 [data-question-key] footer [class*="_footerActions"]>button[data-dse-lifted]{display:inline-flex!important}
@@ -179,13 +185,18 @@ body:has([data-question-key] [data-dse-lifted]) nav [data-dse-lift]{display:none
       if (right === 'shut' && (edge || collapsed)) return 'right-open';
       return collapsed ? null : 'left-close';
     }
-    /** The host's own right-panel control in this document, when it is on screen. */
+    /**
+     * The host's right panel in this document. Read its own open mark: on phones and
+     * portrait iPad the open button exists but is hidden, and still works by click().
+     */
     function rightPanel(view) {
-      const shown = el => { const r = el?.getBoundingClientRect(); return !!r && r.width > 0 && r.left >= 0 && r.right <= view.innerWidth + 1 && !el.disabled };
-      const closer = view.document.querySelector('[data-sidebar-right-toggle]');
-      if (shown(closer)) return { state: 'open', button: closer };
-      const opener = view.document.querySelector('[data-sidebar-right-expand]');
-      return shown(opener) ? { state: 'shut', button: opener } : { state: null };
+      const doc = view.document, panel = doc.querySelector('[data-sidebar-right-panel]:not([hidden], [hidden] *)');
+      if (panel?.hasAttribute('data-sidebar-right-open')) {
+        const button = panel.querySelector('[data-sidebar-right-toggle]');
+        return button ? { state: 'open', button } : { state: null };
+      }
+      const button = doc.querySelector('[data-sidebar-right-expand]:not([disabled])');
+      return button ? { state: 'shut', button } : { state: null };
     }
     const frame = () => document.querySelector('[data-slot="sidebar"]')?.parentElement?.parentElement;
     /** True when something under the finger should keep a horizontal stroke. */
@@ -221,6 +232,9 @@ body:has([data-question-key] [data-dse-lifted]) nav [data-dse-lift]{display:none
       const off = () => { try { return localStorage.getItem('dsh-web-mobile:gestures') === 'off' } catch { return false } };
       return views((view, framed) => {
         const doc = view.document;
+        // The other device may lack this plugin or have an older one.
+        const strip = framed ? doc.createElement('style') : null;
+        if (strip) { strip.dataset.touchGrip = ''; strip.textContent = grip; doc.head.append(strip); }
         let start = null, locked = false;
         const begin = e => {
           start = null; locked = false;
@@ -257,7 +271,7 @@ body:has([data-question-key] [data-dse-lifted]) nav [data-dse-lift]{display:none
         const quiet = e => { if (framed && start && e.pointerType === 'touch') e.stopPropagation() };
         const on = [['touchstart', begin, { capture: true, passive: true }], ['touchmove', move, { capture: true, passive: false }], ['touchend', end, true], ['touchcancel', cancel, true], ['pointermove', quiet, true]];
         for (const a of on) view.addEventListener(...a);
-        return () => { try { for (const [n, f, o] of on) view.removeEventListener(n, f, o) } catch {} };
+        return () => { try { strip?.remove(); for (const [n, f, o] of on) view.removeEventListener(n, f, o) } catch {} };
       });
     }
     const TAB_KEY = 'touch-adapt.sidebar-tab.v1';
@@ -332,6 +346,7 @@ body:has([data-question-key] [data-dse-lifted]) nav [data-dse-lift]{display:none
       css,
       decide,
       tapAnswers,
+      rightPanel,
       inject: ['layout'],
       apply(ctx) {
         ctx.effect(() => {

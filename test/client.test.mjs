@@ -43,3 +43,11 @@ test('a relay frame leaves gestures and answers to an outer page with this plugi
   window.parent={document:{querySelector:()=>null}};mod.tapAnswers()();assert.equal(added,1)
   delete window.parent
 })
+test('the right panel follows its open mark, even when its open button is hidden',()=>{
+  const closer={},opener={};let open=true,has=true
+  const panel={hasAttribute:()=>open,querySelector:()=>closer}
+  const view={document:{querySelector:q=>/right-panel/.test(q)?panel:has?opener:null}}
+  assert.deepEqual(mod.rightPanel(view),{state:'open',button:closer});open=false
+  assert.equal(mod.rightPanel(view).button,opener);assert.equal(mod.rightPanel(view).state,'shut')
+  has=false;assert.equal(mod.rightPanel(view).state,null)
+})
