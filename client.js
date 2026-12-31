@@ -21,6 +21,20 @@ window.__ModuleLoader__.load({
   [data-sidebar-right-panel] :has(>iframe[data-sidebar-browser-frame]){box-sizing:border-box;padding-left:24px;touch-action:pan-y;background:linear-gradient(var(--dsw-alias-label-tertiary,#888),var(--dsw-alias-label-tertiary,#888)) 10px 50%/4px 44px no-repeat}
 }
 `;
+    // dsh-web-mobile extends the scrollport beneath the header for selection drag.
+    // Its cover used a generated class that changed in DSH 0.4. Use the host's
+    // stable leading seat, not a bare header (question cards have headers too).
+    const conversationHeader = '[data-mobile-nav="frame"] [data-phase="active"] header:has(> [data-conversation-header-leading])';
+    const conversationChrome = `
+@media (pointer:coarse) and (max-width:1023px){
+  ${conversationHeader}{
+    position:relative!important;z-index:30!important;
+    background:#fff linear-gradient(var(--dsw-alias-bg-base,transparent),var(--dsw-alias-bg-base,transparent))!important;
+  }
+  :is(html,body)[data-ds-dark-theme] ${conversationHeader}{background-color:#151517!important}
+  html[data-mobile-nav-selecting] ${conversationHeader}{pointer-events:none!important}
+}
+`;
     const css = `
 @media (pointer:coarse){
   /* ---- dsh-relay: device list ----
@@ -140,7 +154,7 @@ ${tabRules('(pointer:coarse) and (min-width:768px)',':not([data-sidebar-collapse
   body [data-sidebar-collapsed] nav.dse-rail{max-height:calc(100dvh - 264px)!important;overflow-y:auto!important;scrollbar-width:none}
   [data-sidebar-collapsed] [class*="_railRow"]>button{width:36px!important;height:32px!important;justify-content:center;flex:none}
 }
-${grip}/* Relay's "connect an agent" row, any pointer: hidden in the sidebar, offered in device management. */
+${grip}${conversationChrome}/* Relay's "connect an agent" row, any pointer: hidden in the sidebar, offered in device management. */
 body .haLine:has(>[data-agent-settings]){display:none!important}
 body [data-touch-agents]{margin:22px 0}
 /* That dialog painted white text on the dark theme's white fill. */
@@ -239,9 +253,10 @@ body:has([data-question-key] [data-dse-lifted]) nav [data-dse-lift]{display:none
       const off = () => { try { return localStorage.getItem('dsh-web-mobile:gestures') === 'off' } catch { return false } };
       return views((view, framed) => {
         const doc = view.document;
-        // The other device may lack this plugin or have an older one.
+        // The other device may lack this plugin or have an older one. The
+        // viewport query must run inside the frame, not against the outer desk.
         const strip = framed ? doc.createElement('style') : null;
-        if (strip) { strip.dataset.touchGrip = ''; strip.textContent = grip; doc.head.append(strip); }
+        if (strip) { strip.dataset.touchGrip = ''; strip.textContent = grip + conversationChrome; doc.head.append(strip); }
         let start = null, locked = false;
         const begin = e => {
           start = null; locked = false;

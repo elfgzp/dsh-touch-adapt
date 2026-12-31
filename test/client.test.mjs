@@ -23,6 +23,27 @@ test('the stylesheet is removed on dispose',()=>{
   globalThis.document={createElement:()=>({dataset:{},remove(){removed++}}),head:{append(){added++}}}
   mod.apply({effect:(f,n)=>{if(/stylesheet/.test(n))dispose=f()}});assert.equal(added,1);dispose();assert.equal(removed,1)
 })
+test('mobile conversation chrome is installed in a same-origin native session without requiring the remote plugin',()=>{
+  const styles=new Set();let onLoad,dispose
+  const frameDocument={
+    createElement:()=>({dataset:{},remove(){styles.delete(this)}}),
+    head:{append:style=>styles.add(style)},
+  }
+  const view={document:frameDocument,addEventListener(){},removeEventListener(){}}
+  const frame={contentWindow:view,matches:selector=>selector==='iframe[data-native-view]'}
+  globalThis.document={querySelectorAll:()=>[],addEventListener:(name,fn)=>{if(name==='load')onLoad=fn},removeEventListener(){}}
+  globalThis.window={document,addEventListener(){},removeEventListener(){}}
+  globalThis.matchMedia=()=>({matches:true})
+  try {
+    mod.apply({effect:(f,n)=>{if(/sidebar swipes/.test(n))dispose=f()}})
+    onLoad({target:frame});onLoad({target:frame})
+    assert.equal(styles.size,1,'each frame document gets one stylesheet')
+    const [{textContent}]=styles
+    assert.match(textContent,/\[data-conversation-header-leading\]/,'the inner document gets the stable header selector')
+    assert.match(mod.css,/\[data-conversation-header-leading\]/,'standalone conversations get the same rule')
+  } finally { dispose?.();delete globalThis.matchMedia }
+  assert.equal(styles.size,0,'the injected stylesheet is disposed with the plugin')
+})
 test('tapping a single choice submits only on the last question',async()=>{
   let on;window.addEventListener=(n,f)=>{if(n==='click')on=f};window.removeEventListener=()=>{}
   globalThis.window.document=globalThis.document={querySelectorAll:()=>[],addEventListener(){},removeEventListener(){}}
