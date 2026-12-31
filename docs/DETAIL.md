@@ -11,6 +11,7 @@ Applies to touch phones and tablets and changes no other plugin's files. The fol
 - Settings: tighter rows, navigation and theme buttons on iPad and phones.
 - Sidebar top: touch screens hide the logo and New session; use the + beside a device or workspace.
 - Phones: new-chat chips wrap, the Gongfeng list gives titles their own line, and Knot stacks its panes.
+- On phones and tablets, opening a plugin page adds a tab next to your chats. Reopening the same plugin selects its existing tab. Tap a chat to go back, swipe to see more tabs, or tap × to close a plugin. Reloading clears plugin tabs. Each plugin handles its own unsaved content.
 - The sidebar has Workspaces and Plugins tabs and remembers the last one. Touch only; the folded iPad rail keeps its icons.
 - Question cards: long details scroll in a capped box, so the options stay in view; Skip and Submit, hidden by mistake by dsh-sidebar-entries, are visible again; tapping a single choice on the last question submits it without Enter, on desktop too. Multiple choice and typed answers still need Submit.
 - On wider touch screens the title, mode, views and tools share a row. Narrow panes use two rows with the More button next to the views. This applies to standalone and embedded conversations.

@@ -87,6 +87,31 @@ window.__ModuleLoader__.load({
 `;
     const css = `
 @media (pointer:coarse){
+  [data-touch-plugin-tabs]{
+    display:flex;align-items:center;gap:4px;min-width:0;flex:none;box-sizing:border-box;
+    padding:4px 10px;min-height:42px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;
+    border-bottom:1px solid var(--dsw-alias-border-l1,#8883);color:var(--dsw-alias-label-secondary,inherit)
+  }
+  body[data-ds-dark-theme] [data-touch-plugin-tabs]{--touch-accent:#8bb5ff}
+  [data-touch-plugin-tabs]::-webkit-scrollbar{display:none}
+  .rdTop:has([data-touch-plugin-tabs]) .rdTabs{flex:0 1 auto;min-width:0}
+  .rdTop:has([data-touch-plugin-tabs]) .rdTabSplit{margin-left:auto}
+  .rdTop [data-touch-plugin-tabs]{flex:0 1 auto;max-width:46%;padding:0;min-height:0;border:0}
+  [data-touch-plugin-tabs]>div{flex:none;display:flex;align-items:center;max-width:min(200px,100%);border-radius:7px}
+  body [data-touch-plugin-tabs] button{
+    flex:0 1 auto;min-width:0;max-width:160px;height:34px;padding:0 10px;border:0;border-radius:7px;
+    background:none;color:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    font:inherit;font-size:13px;line-height:1.2;touch-action:manipulation
+  }
+  body [data-touch-plugin-tabs]>button{flex:none;max-width:min(150px,40%)}
+  body [data-touch-plugin-tabs]>button[hidden]{display:none!important}
+  body [data-touch-plugin-tabs] [data-plugin-tab-select]{padding-right:2px}
+  body [data-touch-plugin-tabs] [data-plugin-tab-close]{flex:none;width:32px;padding:0;font-size:18px}
+  [data-touch-plugin-tabs]>div:has([aria-pressed="true"]),body [data-touch-plugin-tabs]>button[aria-pressed="true"]{
+    background:color-mix(in srgb,var(--touch-accent,#2464c8) 12%,transparent);
+    color:var(--touch-accent,#2464c8);font-weight:600
+  }
+  [data-touch-plugin-tabs] button:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
   /* ---- dsh-relay: device list ----
      Relay forces 44px on every coarse-pointer control; that crowds phones and an iPad mini. */
   [data-relay-index]{font-size:13px!important}
@@ -167,6 +192,12 @@ ${tabRules('(pointer:coarse) and (min-width:768px)',':not([data-sidebar-collapse
 /* Phones and portrait iPad mini: dsh-web-mobile opens an 80vw drawer around a 280px list. */
 @media (pointer:coarse) and (width < 768px){
   [data-mobile-nav="sidebar"]>[data-slot="sidebar"]>*{width:100%!important}
+  [data-mobile-nav="frame"] [data-global-panel]:has([data-touch-plugin-tabs]){padding-top:0!important}
+  [data-mobile-nav="frame"] [data-touch-plugin-tabs]:not(.rdTop *){min-height:56px;margin-left:54px;padding-left:4px}
+  .rdTop:has([data-touch-plugin-tabs]) .rdCompact{min-width:108px}
+  .rdTop:has([data-touch-plugin-tabs]) .rdCountLabel{display:none}
+  .rdTop:has([data-touch-plugin-tabs]) .rdBrowseToggle{flex:none;font-size:0!important;gap:0!important}
+  .rdTop:has([data-touch-plugin-tabs]) .rdBrowseToggle svg{display:block}
   /* Put the desk toolbar beside the floating button, not below an empty band. */
   [data-mobile-nav="center"] [data-global-panel="true"]:has([data-dsh-session-desk]){padding-top:0!important}
   /* The relay desk keeps its own top bar; the frame's safe-area padding already
@@ -362,6 +393,195 @@ body:has([data-question-key] [data-dse-lifted]) nav [data-dse-lift]{display:none
         return () => { try { strip?.remove(); for (const [n, f, o] of on) view.removeEventListener(n, f, o) } catch {} };
       });
     }
+    const DESK = 'dsh-relay.sessions';
+    // Layout uses null for conversations. Hopper is a main panel too, but
+    // returning to it must restore its own session selection, not the local one.
+    function createPanelTabs() {
+      const tabs = new Set();
+      let recent = [];
+      return {
+        tabs, session: null, active: null,
+        select(id) {
+          if (id === null || id === DESK) {
+            this.session = id;
+            this.active = null;
+            recent = [];
+          } else {
+            tabs.add(id);
+            this.active = id;
+            recent = [id, ...recent.filter(key => key !== id)];
+          }
+        },
+        close(id) {
+          tabs.delete(id);
+          recent = recent.filter(key => key !== id);
+          // undefined means no navigation, null explicitly opens a local chat.
+          if (this.active !== id) return;
+          this.active = recent[0] ?? null;
+          return this.active ?? this.session;
+        },
+      };
+    }
+    function pluginTabs({ layout }) {
+      if (!layout?.panelInfo || window.frameElement?.matches('iframe[data-native-view]')) return;
+      const coarse = matchMedia('(pointer:coarse)');
+      const { panelInfo } = layout;
+      const start = () => {
+        const state = createPanelTabs(), rows = new Map();
+        const bar = document.createElement('div');
+        bar.dataset.touchPluginTabs = '';
+        bar.setAttribute('role', 'group');
+        const button = (key, click) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.dataset[key] = '';
+          b.addEventListener('click', click);
+          return b;
+        };
+        function navigate(id, key) {
+          pending = key || (id === DESK ? chatKey : null);
+          try { layout.selectPanel(id) }
+          catch {
+            // An uninstalled plugin is no longer a valid main slot.
+            if (id === null) return;
+            if (state.tabs.has(id)) close(id);
+            else if (id === DESK) layout.selectPanel(null);
+          }
+        }
+        function close(id) {
+          const next = state.close(id);
+          rows.get(id)?.remove();
+          rows.delete(id);
+          if (!state.tabs.size) bar.remove();
+          if (next !== undefined) navigate(next);
+        }
+        const session = button('pluginTab', () => navigate(state.session));
+        session.dataset.pluginTab = 'session';
+        bar.append(session);
+        function add(id) {
+          const row = document.createElement('div');
+          row.dataset.pluginTab = id;
+          const label = button('pluginTabSelect', () => navigate(id));
+          const x = button('pluginTabClose', () => close(id));
+          x.textContent = '×';
+          row.append(label, x);
+          rows.set(id, row);
+          bar.append(row);
+          return row;
+        }
+        const root = document.documentElement;
+        const mainSlot = '[data-slot="main"]';
+        // Hopper unmounts its tab strip when a plugin opens. Keep just the
+        // tab names and keys until its own controls return.
+        const nativeTop = '[data-dsh-local-tabs] .rdTop, [data-dsh-session-desk] .rdTop';
+        const switcher = 'select[data-desk-switch]';
+        let chatKey, pending, frame, reveal = false;
+        function rememberChats() {
+          const top = document.querySelector(nativeTop);
+          const picker = top?.querySelector(switcher);
+          chatKey = picker?.value;
+          const options = Array.from(picker?.options || []).filter(o => o.value);
+          const labels = top?.querySelectorAll('.rdTabLabel span');
+          bar.querySelectorAll('button[data-chat-key]').forEach(b => b.remove());
+          for (const [i, option] of options.entries()) {
+            const key = option.value;
+            const b = button('pluginTab', () => navigate(state.session, key));
+            b.dataset.pluginTab = 'session';
+            b.dataset.chatKey = key;
+            b.title = option.textContent;
+            b.textContent = labels[i]?.textContent?.trim() || option.textContent;
+            bar.insertBefore(b, session);
+          }
+        }
+        // The desk can initially show its device picker. Use its normal change
+        // handler once the target exists, even when closing the final plugin.
+        function resumeChat() {
+          if (!pending) return;
+          const picker = document.querySelector(nativeTop)?.querySelector(switcher);
+          if (!picker) return;
+          const key = pending;
+          pending = null;
+          if (picker.value === key || !Array.from(picker.options).some(o => o.value === key)) return;
+          picker.value = key;
+          picker.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        function mount(main, top, zh) {
+          // Add only our own controls. Hopper still owns chat selection, pinning
+          // and closing, including the compact switcher on phones.
+          if (top && bar.parentElement !== top) top.insertBefore(bar, top.querySelector(':scope > .rdTabSplit'));
+          if (!top && bar.nextSibling !== main) main.before(bar);
+          const chats = bar.querySelectorAll('button[data-chat-key]');
+          for (const chat of chats) chat.hidden = state.active === null;
+          session.hidden = !!top || (state.active !== null && chats.length > 0);
+          const text = zh ? '会话' : 'Session';
+          if (session.textContent !== text) session.textContent = text;
+          bar.setAttribute('aria-label', zh ? '会话和插件' : 'Sessions and plugins');
+          session.setAttribute('aria-pressed', String(state.active === null));
+        }
+        function paint() {
+          frame = 0;
+          resumeChat();
+          const main = document.querySelector(mainSlot);
+          if (!main || !state.tabs.size) return;
+          const zh = /^zh/i.test(root.lang);
+          const top = state.active === null && document.querySelector(nativeTop);
+          mount(main, top, zh);
+          for (const id of state.tabs) {
+            const row = rows.get(id) || add(id);
+            const [label, x] = row.children;
+            const active = state.active === id;
+            // Panel ids come from the layout store. The translated sidebar
+            // label is available only after React has committed its selection.
+            if (active) {
+              const current = document.querySelector('nav[class*="_panelList"] button[aria-current="page"]');
+              const name = current?.getAttribute('aria-label') || main.firstElementChild?.getAttribute('aria-label')
+                || main.querySelector('h1,h2,[role="heading"]')?.textContent?.trim() || label.textContent || id;
+              if (label.textContent !== name) label.textContent = name;
+            }
+            label.setAttribute('aria-pressed', String(active));
+            x.setAttribute('aria-label', (zh ? '关闭 ' : 'Close ') + label.textContent);
+          }
+          if (reveal) {
+            const target = rows.get(state.active) || (!top && session);
+            if (target) {
+              const r = target.getBoundingClientRect(), box = bar.getBoundingClientRect();
+              if (r.left < box.left) bar.scrollLeft += r.left - box.left;
+              else if (r.right > box.right) bar.scrollLeft += r.right - box.right;
+            }
+            reveal = false;
+          }
+        }
+        function schedule() {
+          if (!frame && (state.tabs.size || pending)) frame = requestAnimationFrame(paint);
+        }
+        function sync() {
+          const id = panelInfo.getSnapshot().activePanelId;
+          if (id !== state.session) pending = null;
+          if (state.active === null && id !== null && id !== DESK) rememberChats();
+          state.select(id);
+          reveal = true;
+          schedule();
+        }
+        const off = panelInfo.subscribe(sync);
+        const dom = new MutationObserver(changes => {
+          if (!state.tabs.size && !pending) return;
+          // Ignore changes inside messages and plugin content. Only the main
+          // slot, a newly mounted header and the sidebar selection affect us.
+          if (!bar.isConnected || changes.some(c => c.type === 'attributes' ||
+            c.target.matches?.(mainSlot) || (state.active === null && !bar.closest('.rdTop') &&
+            c.target.matches?.('[data-dsh-local-tabs], [data-dsh-session-desk], [class*="_mainPanel"]')))) schedule();
+        });
+        dom.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-current'] });
+        dom.observe(root, { attributes: true, attributeFilter: ['lang'] });
+        sync();
+        return () => { off(); dom.disconnect(); cancelAnimationFrame(frame); bar.remove() };
+      };
+      let stop;
+      function update() { stop?.(); stop = coarse.matches ? start() : null }
+      coarse.addEventListener('change', update);
+      update();
+      return () => { coarse.removeEventListener('change', update); stop?.() };
+    }
     const TAB_KEY = 'touch-adapt.sidebar-tab.v1';
     /** Plugins / Workspaces switch in the sidebar's top row, touch pointers only. */
     function tabs() {
@@ -486,6 +706,7 @@ body:has([data-question-key] [data-dse-lifted]) nav [data-dse-lift]{display:none
       decide,
       tapAnswers,
       rightPanel,
+      createPanelTabs,
       inject: ['layout'],
       apply(ctx) {
         ctx.effect(() => {
@@ -501,6 +722,7 @@ body:has([data-question-key] [data-dse-lifted]) nav [data-dse-lift]{display:none
         }, 'touch-adapt: stylesheet');
         ctx.effect(() => swipes(ctx), 'touch-adapt: sidebar swipes');
         ctx.effect(tabs, 'touch-adapt: sidebar tabs');
+        ctx.effect(() => pluginTabs(ctx), 'touch-adapt: plugin tabs');
         ctx.effect(tapAnswers, 'touch-adapt: tap to answer');
         ctx.effect(() => agentEntry(ctx), 'touch-adapt: agent entry');
       },
