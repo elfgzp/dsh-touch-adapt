@@ -16,10 +16,15 @@ test('touch positions compact the nested row and keep a tappable menu on expansi
   assert.match(rules,/button\.rmDevice\{[^}]*flex-basis:32px!important/)
   assert.match(rules,/button\.rmRoleToggle\{[^}]*height:36px!important/)
   assert.match(rules,/aria-expanded="false"[^{}]*\.rmInline\{[^}]*visibility:hidden/)
-  for(const hint of ['任务源未连接','Task source unavailable']){
-    assert.ok(rules.includes('aria-label$="'+hint+'"'))
-  }
-  assert.match(rules,/\.rmRoleToggle:is\(\[aria-label[^{}]*\{[^}]*font-size:0!important/)
+})
+test('all touch disclosures show just the centered arrow regardless of task count or language',()=>{
+  const control=mod.css.match(/\[data-relay-index="roles"\] \.rmRoleLine>button\.rmRoleToggle\{([^}]*)\}/)?.[1]
+  assert.ok(control)
+  assert.match(control,/font-size:0!important/)
+  assert.match(control,/justify-content:center/)
+  assert.match(control,/padding:0(?:;|$)/)
+  assert.match(control,/gap:0(?:;|$)/)
+  assert.doesNotMatch(mod.css,/\.rmRoleToggle[^{}]*aria-label\$=/)
 })
 test('swipes choose the sidebar or the right panel',()=>{
   const d=(dx,o={})=>mod.decide({dx,dy:10,ms:300,collapsed:false,right:'shut',edge:false,...o})
