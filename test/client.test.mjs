@@ -34,6 +34,12 @@ test('touch conversation tabs reserve room for the menu and measure the whole he
   assert.match(rules,/\[role="tab"\][^{]*\{[^}]*margin:0/)
   assert.doesNotMatch(rules,/wSkVaW|kiGsTW/)
 })
+test('touch right-side Tasks panel overrides the 44px better-sidebar controls',()=>{
+  const rules=mod.css.split('}').filter(rule=>rule.includes('[data-sidebar-right-panel]')).join('}')
+  assert.match(rules,/\[data-sidebar-right-panel\] :is\([^}]*\.U62vHa_button[^}]*\)\{min-height:32px!important/)
+  assert.match(rules,/\[data-sidebar-right-panel\] \.U62vHa_iconButton\{width:32px!important;height:32px!important/)
+  assert.match(rules,/\[data-sidebar-right-panel\] \._7StneW_subagentHeader\{min-height:36px!important;height:36px!important/)
+})
 test('only the duplicate device button on the relay tab strip is suppressed',()=>{
   const rules=mod.css.split('}').filter(rule=>rule.includes('[data-desk-settings]'))
   assert.equal(rules.length,1)

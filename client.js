@@ -18,6 +18,12 @@ window.__ModuleLoader__.load({
     const grip = `/* A web page in the right panel is another site's frame and keeps every touch on it.
    Leave a strip beside it in our own document to swipe the panel shut. */
 @media (pointer:coarse){
+  [data-sidebar-right-panel] [data-dockkit-tab-close]{
+    opacity:1;pointer-events:auto;top:0;right:0;width:28px;height:28px
+  }
+  [data-sidebar-right-panel] [data-dockkit-tab]:has([data-dockkit-tab-close]) [data-dockkit-tab-title]{
+    margin-inline-end:18px;mask-image:linear-gradient(to right,#000 calc(100% - 8px),transparent)
+  }
   [data-sidebar-right-panel] :has(>iframe[data-sidebar-browser-frame]){box-sizing:border-box;padding-left:24px;touch-action:pan-y;background:linear-gradient(var(--dsw-alias-label-tertiary,#888),var(--dsw-alias-label-tertiary,#888)) 10px 50%/4px 44px no-repeat}
 }
 `;
@@ -173,6 +179,18 @@ window.__ModuleLoader__.load({
   .knot-root .knot-iconBtn{min-width:32px;min-height:32px}
   .knot-root .knot-pickerPanel{top:36px}
 
+  /* dsh-better-sidebar: its coarse-pointer kit lifts every button, toolbar,
+     search field and tab to 44px, crowding the right-side Tasks panel. */
+  [data-sidebar-right-panel] :is(.U62vHa_button,.U62vHa_input,.CwxplG_root,.CwxplG_input,.tQaXqq_trigger,.eLWfhq_toolbar,.IuVBOG_header,.IuVBOG_toggle,.KSVoXa_checkbox,.KSVoXa_switch,.KSVoXa_tab,.KSVoXa_tabSegmented,.KSVoXa_tabUnderline,.T-p4YG_listRow,.T-p4YG_choice,.T-p4YG_actionFooter,.T-p4YG_disclosureSummary){min-height:32px!important}
+  [data-sidebar-right-panel] .U62vHa_iconButton{width:32px!important;height:32px!important;min-width:32px!important;min-height:32px!important}
+  [data-sidebar-right-panel] .U62vHa_confirmAction{min-height:32px!important}
+  [data-sidebar-right-panel] .U62vHa_confirmContent>div:first-child>button{width:32px!important;height:32px!important;min-width:32px!important;min-height:32px!important}
+  [data-sidebar-right-panel] .fBzyka_menu [role=menuitem]{min-height:36px!important}
+  [data-sidebar-right-panel] ._7StneW_subagentHeader{min-height:36px!important;height:36px!important;padding:0 8px!important}
+  [data-sidebar-right-panel] ._y_rQq_groupSelect,[data-sidebar-right-panel] ._y_rQq_groupNav>button,[data-sidebar-right-panel] ._y_rQq_addCard,[data-sidebar-right-panel] ._y_rQq_pluginName{min-height:36px!important}
+  [data-sidebar-right-panel] ._y_rQq_patternsChipRemove{min-width:32px!important;min-height:32px!important}
+  [data-sidebar-right-panel] ._y_rQq_dialogContent>div:first-child>button{min-width:32px!important;min-height:32px!important}
+
   /* iPadOS may zoom when a focused text field is under 16px. Selects keep their size. */
   :is(.gf-root,.gf-float,.dp-root,.dp-modal,.htc,.co-root,.knot-root,[data-slot="main"][data-plugin="dsh-flowboard"]) :is(input:not([type=checkbox],[type=radio]),textarea){font-size:16px!important}
   :is(.co-root,.htc) input:not([type=checkbox]){padding-block:3px!important}
@@ -317,6 +335,21 @@ body:has([data-question-key] [data-dse-lifted]) nav [data-dse-lift]{display:none
       return button ? { state: 'shut', button } : { state: null };
     }
     const frame = () => document.querySelector('[data-slot="sidebar"]')?.parentElement?.parentElement;
+    // Dockkit uses pointer capture for tabs and resize handles. Leave the
+    // controls to the host before the framed swipe listener can stop a move.
+    const rightGestureTargets = [
+      '[data-side="rightbar"]', '[data-side="right"]',
+      '[data-dockkit-strip]', '[data-dockkit-tab-close]', '[data-dockkit-tab-menu]',
+      '[data-dockkit-divider]', '[data-dockkit-split-control]',
+      '[data-dockkit-float-grip]', '[data-dockkit-float-resize]',
+      '[data-sidebar-right-mode]', '[data-sidebar-right-toggle]', '[data-sidebar-right-expand]',
+      '[data-dsh-session-desk] .rdNativeTop button',
+    ].join(',');
+    function nativeRightControl(target) {
+      return target?.closest?.(rightGestureTargets) ||
+        (target?.closest?.('[data-sidebar-right-panel]') &&
+          target.closest('button,input,select,textarea,[role="button"],[role="separator"],[role="slider"]'));
+    }
     /** True when something under the finger should keep a horizontal stroke. */
     function claimed(target, dx, view) {
       for (let el = target; el && el.nodeType === 1; el = el.parentElement) {
@@ -345,6 +378,52 @@ body:has([data-question-key] [data-dse-lifted]) nav [data-dse-lift]{display:none
       document.addEventListener('load', loaded, true);
       return () => { document.removeEventListener('load', loaded, true); for (const s of stops.values()) s.stop(); stops.clear() };
     }
+    // The host reveals the active chip when selection changes. A divider drag
+    // can narrow its scrollbox without changing selection and clip its close.
+    function keepRightTabCloseVisible(view, coarse) {
+      const body = view.document.body;
+      if (!body || !view.ResizeObserver || !view.MutationObserver) return () => {};
+      const selector = '[data-sidebar-right-panel] [data-dockkit-strip-tabs]';
+      const widths = new Map();
+      const resize = new view.ResizeObserver(entries => {
+        for (const { target: strip } of entries) {
+          const width = strip.clientWidth, previous = widths.get(strip);
+          if (previous === undefined) continue;
+          widths.set(strip, width);
+          if (!coarse.matches || !width || (previous && width >= previous) || strip.scrollWidth <= width) continue;
+          const close = strip.querySelector('[data-dockkit-tab][aria-selected="true"] [data-dockkit-tab-close]');
+          if (!close) continue;
+          const bounds = strip.getBoundingClientRect(), button = close.getBoundingClientRect();
+          const shift = button.right > bounds.right ? button.right - bounds.right
+            : button.left < bounds.left ? button.left - bounds.left : 0;
+          if (shift) strip.scrollTo({ left: strip.scrollLeft + shift, behavior: 'instant' });
+        }
+      });
+      const add = strip => {
+        if (widths.has(strip)) return;
+        widths.set(strip, 0);
+        resize.observe(strip);
+      };
+      const scan = node => {
+        if (node.matches?.(selector)) add(node);
+        node.querySelectorAll?.(selector).forEach(add);
+      };
+      const mutations = new view.MutationObserver(records => {
+        for (const record of records) for (const node of record.addedNodes) {
+          if (node.nodeType === 1) scan(node);
+        }
+        if (records.some(record => record.removedNodes.length)) {
+          for (const strip of widths.keys()) {
+            if (strip.isConnected) continue;
+            resize.unobserve(strip);
+            widths.delete(strip);
+          }
+        }
+      });
+      scan(body);
+      mutations.observe(body, { childList: true, subtree: true });
+      return () => { mutations.disconnect(); resize.disconnect(); widths.clear() };
+    }
     function swipes(ctx) {
       const coarse = matchMedia('(pointer:coarse)'), phone = matchMedia('(width < 768px)');
       const off = () => { try { return localStorage.getItem('dsh-web-mobile:gestures') === 'off' } catch { return false } };
@@ -354,11 +433,12 @@ body:has([data-question-key] [data-dse-lifted]) nav [data-dse-lift]{display:none
         // viewport query must run inside the frame, not against the outer desk.
         const strip = framed ? doc.createElement('style') : null;
         if (strip) { strip.dataset.touchGrip = ''; strip.textContent = grip + conversationChrome; doc.head.append(strip); }
+        const stopKeepingTabVisible = keepRightTabCloseVisible(view, coarse);
         let start = null, locked = false;
         const begin = e => {
           start = null; locked = false;
           // dsh-web-mobile already owns the phone-width drawer in the top document.
-          if (!coarse.matches || (!framed && phone.matches) || off() || e.touches.length !== 1) return;
+          if (!coarse.matches || (!framed && phone.matches) || off() || e.touches.length !== 1 || nativeRightControl(e.target)) return;
           if (doc.querySelector(framed ? '[aria-modal="true"]:not([data-shortcut-modal="sidebar"])' : '[aria-modal="true"]') || document.querySelector('[aria-modal="true"]')) return;
           const t = e.touches[0];
           start = { x: t.clientX, y: t.clientY, at: e.timeStamp, target: e.target };
@@ -390,7 +470,9 @@ body:has([data-question-key] [data-dse-lifted]) nav [data-dse-lift]{display:none
         const quiet = e => { if (framed && start && e.pointerType === 'touch') e.stopPropagation() };
         const on = [['touchstart', begin, { capture: true, passive: true }], ['touchmove', move, { capture: true, passive: false }], ['touchend', end, true], ['touchcancel', cancel, true], ['pointermove', quiet, true]];
         for (const a of on) view.addEventListener(...a);
-        return () => { try { strip?.remove(); for (const [n, f, o] of on) view.removeEventListener(n, f, o) } catch {} };
+        return () => {
+          try { stopKeepingTabVisible(); strip?.remove(); for (const [n, f, o] of on) view.removeEventListener(n, f, o) } catch {}
+        };
       });
     }
     const DESK = 'dsh-relay.sessions';
